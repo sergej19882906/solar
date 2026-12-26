@@ -2,7 +2,6 @@ import { useRef, useEffect, useState, useCallback } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
-// ===== Данные о планетах =====
 interface PlanetData {
   name: string;
   diameter: string;
@@ -20,6 +19,8 @@ interface PlanetData {
   orbitLine?: THREE.Line;
   angle?: number;
   moonsData?: MoonData[];
+  axialTilt?: number;
+  atmosphere?: { color: string; opacity: number };
 }
 
 interface MoonData {
@@ -46,6 +47,7 @@ const planetsData: PlanetData[] = [
     speed: 4.15,
     gradient: ["#b8b8b8", "#6a6a6a"],
     angle: Math.random() * Math.PI * 2,
+    axialTilt: 0.034,
   },
   {
     name: "Венера",
@@ -60,6 +62,8 @@ const planetsData: PlanetData[] = [
     speed: 1.62,
     gradient: ["#f0d890", "#c49840"],
     angle: Math.random() * Math.PI * 2,
+    axialTilt: 2.64,
+    atmosphere: { color: "#ffdd88", opacity: 0.3 },
   },
   {
     name: "Земля",
@@ -74,6 +78,8 @@ const planetsData: PlanetData[] = [
     speed: 1.0,
     gradient: ["#5599dd", "#2266aa"],
     angle: Math.random() * Math.PI * 2,
+    axialTilt: 0.41,
+    atmosphere: { color: "#88bbff", opacity: 0.15 },
     moonsData: [
       { name: "Луна", radius: 0.27, orbitRadius: 2.0, speed: 3.5, color: "#ccccbb", angle: 0 },
     ],
@@ -91,6 +97,8 @@ const planetsData: PlanetData[] = [
     speed: 0.53,
     gradient: ["#dd6644", "#993322"],
     angle: Math.random() * Math.PI * 2,
+    axialTilt: 0.44,
+    atmosphere: { color: "#ff8866", opacity: 0.08 },
     moonsData: [
       { name: "Фобос", radius: 0.1, orbitRadius: 1.2, speed: 5.0, color: "#998877", angle: 0 },
       { name: "Деймос", radius: 0.07, orbitRadius: 1.6, speed: 3.0, color: "#887766", angle: Math.PI },
@@ -109,6 +117,7 @@ const planetsData: PlanetData[] = [
     speed: 0.084,
     gradient: ["#e0b878", "#b07838"],
     angle: Math.random() * Math.PI * 2,
+    axialTilt: 0.05,
     moonsData: [
       { name: "Ио", radius: 0.22, orbitRadius: 4.2, speed: 4.0, color: "#ddcc44", angle: 0 },
       { name: "Европа", radius: 0.2, orbitRadius: 5.0, speed: 3.0, color: "#ccbbaa", angle: Math.PI * 0.5 },
@@ -130,6 +139,7 @@ const planetsData: PlanetData[] = [
     gradient: ["#f0e0a0", "#c0a050"],
     hasRing: true,
     angle: Math.random() * Math.PI * 2,
+    axialTilt: 0.47,
     moonsData: [
       { name: "Титан", radius: 0.3, orbitRadius: 5.5, speed: 1.5, color: "#ddaa55", angle: 0 },
       { name: "Энцелад", radius: 0.12, orbitRadius: 4.0, speed: 3.0, color: "#eeeeff", angle: Math.PI },
@@ -149,6 +159,8 @@ const planetsData: PlanetData[] = [
     speed: 0.012,
     gradient: ["#a0dddd", "#558888"],
     angle: Math.random() * Math.PI * 2,
+    axialTilt: 1.71,
+    atmosphere: { color: "#aaddff", opacity: 0.1 },
     moonsData: [
       { name: "Титания", radius: 0.15, orbitRadius: 3.2, speed: 2.0, color: "#aabbcc", angle: 0 },
       { name: "Оберон", radius: 0.14, orbitRadius: 4.0, speed: 1.5, color: "#998877", angle: Math.PI },
@@ -167,13 +179,14 @@ const planetsData: PlanetData[] = [
     speed: 0.006,
     gradient: ["#4466dd", "#223399"],
     angle: Math.random() * Math.PI * 2,
+    axialTilt: 0.49,
+    atmosphere: { color: "#5577ff", opacity: 0.12 },
     moonsData: [
       { name: "Тритон", radius: 0.2, orbitRadius: 3.5, speed: 2.0, color: "#bbccdd", angle: 0 },
     ],
   },
 ];
 
-// ===== Компонент =====
 export default function App() {
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<{
@@ -202,7 +215,6 @@ export default function App() {
   useEffect(() => { isPlayingRef.current = isPlaying; }, [isPlaying]);
   useEffect(() => { speedRef.current = speed; }, [speed]);
 
-  // Кометы
   interface CometData {
     mesh: THREE.Mesh;
     tail: THREE.Points;
@@ -213,37 +225,32 @@ export default function App() {
     eccentricity: number;
   }
 
-  // Инициализация Three.js
   useEffect(() => {
     if (!containerRef.current) return;
     const container = containerRef.current;
     const width = window.innerWidth;
     const height = window.innerHeight;
 
-    // Сцена
     const scene = new THREE.Scene();
 
-    // Камера
     const camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
     camera.position.set(30, 40, 60);
     camera.lookAt(0, 0, 0);
 
-    // Рендерер
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.2;
+    renderer.toneMappingExposure = 1.3;
     container.appendChild(renderer.domElement);
 
-    // Управление камерой
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.05;
     controls.minDistance = 8;
     controls.maxDistance = 200;
 
-    // Звёздный фон
+    // Звёзды
     const starsGeometry = new THREE.BufferGeometry();
     const starsCount = 6000;
     const positions = new Float32Array(starsCount * 3);
@@ -255,7 +262,6 @@ export default function App() {
       positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
       positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
       positions[i * 3 + 2] = r * Math.cos(phi);
-      // Разноцветные звёзды
       const colorChoice = Math.random();
       if (colorChoice < 0.7) {
         starColors[i * 3] = 0.9 + Math.random() * 0.1;
@@ -284,24 +290,19 @@ export default function App() {
     scene.add(stars);
 
     // Освещение
-    const ambientLight = new THREE.AmbientLight(0x8899bb, 1.5);
+    const ambientLight = new THREE.AmbientLight(0x667788, 0.8);
     scene.add(ambientLight);
 
-    const sunLight = new THREE.PointLight(0xffeecc, 4, 300, 0.3);
+    const sunLight = new THREE.PointLight(0xffeedd, 5, 300, 0.2);
     sunLight.position.set(0, 0, 0);
     scene.add(sunLight);
 
-    const hemiLight = new THREE.HemisphereLight(0xaabbdd, 0x333344, 0.6);
-    scene.add(hemiLight);
-
-    // ===== СОЛНЦЕ =====
+    // СОЛНЦЕ
     const sunGeometry = new THREE.SphereGeometry(3, 64, 64);
-    // Процедурная текстура Солнца через canvas
     const sunCanvas = document.createElement("canvas");
     sunCanvas.width = 512;
     sunCanvas.height = 256;
     const sunCtx = sunCanvas.getContext("2d")!;
-    // Базовый цвет
     const sunGrad = sunCtx.createLinearGradient(0, 0, 512, 256);
     sunGrad.addColorStop(0, "#ffee55");
     sunGrad.addColorStop(0.3, "#ffcc22");
@@ -309,7 +310,6 @@ export default function App() {
     sunGrad.addColorStop(1, "#ff8800");
     sunCtx.fillStyle = sunGrad;
     sunCtx.fillRect(0, 0, 512, 256);
-    // Шум/детали
     for (let i = 0; i < 2000; i++) {
       const x = Math.random() * 512;
       const y = Math.random() * 256;
@@ -328,7 +328,7 @@ export default function App() {
     const sun = new THREE.Mesh(sunGeometry, sunMaterial);
     scene.add(sun);
 
-    // Свечение Солнца (спрайт)
+    // Свечение Солнца
     const glowCanvas = document.createElement("canvas");
     glowCanvas.width = 256;
     glowCanvas.height = 256;
@@ -351,100 +351,108 @@ export default function App() {
     sunGlowSprite.scale.set(20, 20, 1);
     scene.add(sunGlowSprite);
 
-    // ===== ПЛАНЕТЫ =====
+    // ПЛАНЕТЫ
     const planets: PlanetData[] = planetsData.map((data) => ({ ...data }));
 
-    // Функция создания процедурной текстуры планеты
     function createPlanetTexture(baseColor: string, type: string): THREE.CanvasTexture {
       const canvas = document.createElement("canvas");
-      canvas.width = 256;
-      canvas.height = 128;
+      canvas.width = 512;
+      canvas.height = 256;
       const ctx = canvas.getContext("2d")!;
 
-      const base = new THREE.Color(baseColor);
-
       if (type === "earth") {
-        // Земля — океаны и континенты
-        ctx.fillStyle = "#2255aa";
-        ctx.fillRect(0, 0, 256, 128);
+        ctx.fillStyle = "#1a4d7a";
+        ctx.fillRect(0, 0, 512, 256);
         // Континенты
-        for (let i = 0; i < 30; i++) {
+        for (let i = 0; i < 50; i++) {
           ctx.beginPath();
-          const x = Math.random() * 256;
-          const y = 20 + Math.random() * 88;
-          const w = 10 + Math.random() * 40;
-          const h = 8 + Math.random() * 25;
+          const x = Math.random() * 512;
+          const y = 30 + Math.random() * 196;
+          const w = 20 + Math.random() * 60;
+          const h = 15 + Math.random() * 40;
           ctx.ellipse(x, y, w, h, Math.random() * Math.PI, 0, Math.PI * 2);
-          ctx.fillStyle = `rgb(${40 + Math.random() * 60}, ${100 + Math.random() * 80}, ${30 + Math.random() * 40})`;
+          const green = 80 + Math.random() * 100;
+          ctx.fillStyle = `rgb(${40 + Math.random() * 40}, ${green}, ${30 + Math.random() * 30})`;
           ctx.fill();
         }
         // Облака
-        for (let i = 0; i < 50; i++) {
+        for (let i = 0; i < 100; i++) {
           ctx.beginPath();
-          ctx.arc(Math.random() * 256, Math.random() * 128, Math.random() * 12 + 3, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255, 255, 255, ${Math.random() * 0.3})`;
+          ctx.arc(Math.random() * 512, Math.random() * 256, Math.random() * 20 + 5, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${Math.random() * 0.25})`;
           ctx.fill();
         }
         // Полярные шапки
-        ctx.fillStyle = "rgba(240, 245, 255, 0.7)";
-        ctx.fillRect(0, 0, 256, 10);
-        ctx.fillRect(0, 118, 256, 10);
+        ctx.fillStyle = "rgba(240, 245, 255, 0.8)";
+        ctx.fillRect(0, 0, 512, 20);
+        ctx.fillRect(0, 236, 512, 20);
       } else if (type === "jupiter") {
-        // Юпитер — полосы
-        const bandColors = ["#d4a060", "#c89050", "#e0b878", "#b87838", "#ddb070", "#a06828", "#e8c088"];
-        for (let y = 0; y < 128; y++) {
-          const bandIdx = Math.floor(y / 18) % bandColors.length;
+        const bandColors = ["#d4a060", "#c89050", "#e0b878", "#b87838", "#ddb070", "#a06828", "#e8c088", "#c08040"];
+        for (let y = 0; y < 256; y++) {
+          const bandIdx = Math.floor(y / 32) % bandColors.length;
           ctx.fillStyle = bandColors[bandIdx];
-          ctx.fillRect(0, y, 256, 1);
+          ctx.fillRect(0, y, 512, 1);
+          // Турбулентность
+          for (let x = 0; x < 512; x += 2) {
+            if (Math.random() < 0.3) {
+              ctx.fillStyle = `rgba(${180 + Math.random() * 60}, ${120 + Math.random() * 40}, ${60 + Math.random() * 30}, 0.1)`;
+              ctx.fillRect(x, y, 2, 1);
+            }
+          }
         }
         // Большое красное пятно
         ctx.beginPath();
-        ctx.ellipse(180, 75, 20, 12, 0, 0, Math.PI * 2);
+        ctx.ellipse(360, 150, 40, 24, 0, 0, Math.PI * 2);
         ctx.fillStyle = "#cc5533";
         ctx.fill();
         ctx.beginPath();
-        ctx.ellipse(180, 75, 14, 8, 0, 0, Math.PI * 2);
+        ctx.ellipse(360, 150, 28, 16, 0, 0, Math.PI * 2);
         ctx.fillStyle = "#dd6644";
         ctx.fill();
       } else if (type === "saturn") {
-        // Сатурн — полосы (более мягкие)
-        const bandColors = ["#e8d090", "#d8c070", "#f0e0a0", "#c8b060", "#e0d088"];
-        for (let y = 0; y < 128; y++) {
-          const bandIdx = Math.floor(y / 25) % bandColors.length;
+        const bandColors = ["#e8d090", "#d8c070", "#f0e0a0", "#c8b060", "#e0d088", "#d0c078"];
+        for (let y = 0; y < 256; y++) {
+          const bandIdx = Math.floor(y / 42) % bandColors.length;
           ctx.fillStyle = bandColors[bandIdx];
-          ctx.fillRect(0, y, 256, 1);
+          ctx.fillRect(0, y, 512, 1);
         }
       } else if (type === "mars") {
-        // Марс — красная поверхность с деталями
         ctx.fillStyle = "#cc5533";
-        ctx.fillRect(0, 0, 256, 128);
-        for (let i = 0; i < 100; i++) {
+        ctx.fillRect(0, 0, 512, 256);
+        for (let i = 0; i < 200; i++) {
           ctx.beginPath();
-          ctx.arc(Math.random() * 256, Math.random() * 128, Math.random() * 15 + 2, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${100 + Math.random() * 80}, ${30 + Math.random() * 40}, ${10 + Math.random() * 20}, ${Math.random() * 0.4})`;
+          ctx.arc(Math.random() * 512, Math.random() * 256, Math.random() * 25 + 5, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${100 + Math.random() * 80}, ${30 + Math.random() * 40}, ${10 + Math.random() * 20}, ${Math.random() * 0.3})`;
           ctx.fill();
         }
-        // Полярная шапка
-        ctx.fillStyle = "rgba(230, 220, 210, 0.5)";
-        ctx.fillRect(0, 0, 256, 8);
-      } else if (type === "venus") {
-        // Венера — облачная
-        ctx.fillStyle = "#e0c070";
-        ctx.fillRect(0, 0, 256, 128);
-        for (let i = 0; i < 80; i++) {
+        // Долины и каньоны
+        for (let i = 0; i < 30; i++) {
           ctx.beginPath();
-          ctx.ellipse(Math.random() * 256, Math.random() * 128, Math.random() * 30 + 5, Math.random() * 10 + 3, Math.random() * Math.PI, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(240, 210, ${120 + Math.random() * 60}, ${Math.random() * 0.3})`;
+          ctx.moveTo(Math.random() * 512, Math.random() * 256);
+          ctx.lineTo(Math.random() * 512, Math.random() * 256);
+          ctx.strokeStyle = `rgba(80, 30, 10, ${Math.random() * 0.3})`;
+          ctx.lineWidth = Math.random() * 3 + 1;
+          ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(230, 220, 210, 0.6)";
+        ctx.fillRect(0, 0, 512, 15);
+        ctx.fillRect(0, 241, 512, 15);
+      } else if (type === "venus") {
+        ctx.fillStyle = "#e0c070";
+        ctx.fillRect(0, 0, 512, 256);
+        for (let i = 0; i < 150; i++) {
+          ctx.beginPath();
+          ctx.ellipse(Math.random() * 512, Math.random() * 256, Math.random() * 50 + 10, Math.random() * 20 + 5, Math.random() * Math.PI, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(240, 210, ${120 + Math.random() * 60}, ${Math.random() * 0.25})`;
           ctx.fill();
         }
       } else if (type === "mercury") {
-        // Меркурий — кратеры
         ctx.fillStyle = "#909090";
-        ctx.fillRect(0, 0, 256, 128);
-        for (let i = 0; i < 60; i++) {
-          const cx = Math.random() * 256;
-          const cy = Math.random() * 128;
-          const cr = Math.random() * 8 + 2;
+        ctx.fillRect(0, 0, 512, 256);
+        for (let i = 0; i < 120; i++) {
+          const cx = Math.random() * 512;
+          const cy = Math.random() * 256;
+          const cr = Math.random() * 12 + 3;
           ctx.beginPath();
           ctx.arc(cx, cy, cr, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(${60 + Math.random() * 40}, ${60 + Math.random() * 40}, ${60 + Math.random() * 40}, 0.5)`;
@@ -455,44 +463,36 @@ export default function App() {
           ctx.fill();
         }
       } else if (type === "uranus") {
-        // Уран — голубовато-зелёный
-        const grad = ctx.createLinearGradient(0, 0, 0, 128);
+        const grad = ctx.createLinearGradient(0, 0, 0, 256);
         grad.addColorStop(0, "#88cccc");
         grad.addColorStop(0.5, "#a0dddd");
         grad.addColorStop(1, "#77bbbb");
         ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 256, 128);
-        for (let i = 0; i < 20; i++) {
-          ctx.fillStyle = `rgba(150, 220, 220, ${Math.random() * 0.15})`;
-          ctx.fillRect(0, Math.random() * 128, 256, Math.random() * 5 + 1);
+        ctx.fillRect(0, 0, 512, 256);
+        for (let i = 0; i < 40; i++) {
+          ctx.fillStyle = `rgba(150, 220, 220, ${Math.random() * 0.1})`;
+          ctx.fillRect(0, Math.random() * 256, 512, Math.random() * 8 + 2);
         }
       } else if (type === "neptune") {
-        // Нептун — тёмно-синий
-        const grad = ctx.createLinearGradient(0, 0, 0, 128);
+        const grad = ctx.createLinearGradient(0, 0, 0, 256);
         grad.addColorStop(0, "#3355cc");
         grad.addColorStop(0.5, "#4466dd");
         grad.addColorStop(1, "#2244aa");
         ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 256, 128);
-        // Полосы
-        for (let i = 0; i < 15; i++) {
-          ctx.fillStyle = `rgba(80, 120, 230, ${Math.random() * 0.2})`;
-          ctx.fillRect(0, Math.random() * 128, 256, Math.random() * 6 + 2);
+        ctx.fillRect(0, 0, 512, 256);
+        for (let i = 0; i < 30; i++) {
+          ctx.fillStyle = `rgba(80, 120, 230, ${Math.random() * 0.15})`;
+          ctx.fillRect(0, Math.random() * 256, 512, Math.random() * 10 + 3);
         }
-        // Тёмное пятно
         ctx.beginPath();
-        ctx.ellipse(100, 60, 15, 10, 0, 0, Math.PI * 2);
+        ctx.ellipse(200, 120, 30, 20, 0, 0, Math.PI * 2);
         ctx.fillStyle = "rgba(20, 30, 80, 0.4)";
         ctx.fill();
-      } else {
-        ctx.fillStyle = baseColor;
-        ctx.fillRect(0, 0, 256, 128);
       }
 
       return new THREE.CanvasTexture(canvas);
     }
 
-    // Типы текстур для планет
     const textureTypes: Record<string, string> = {
       "Меркурий": "mercury",
       "Венера": "venus",
@@ -506,16 +506,21 @@ export default function App() {
 
     planets.forEach((planet) => {
       const texture = createPlanetTexture(planet.color, textureTypes[planet.name] || "default");
-      const geometry = new THREE.SphereGeometry(planet.radius, 32, 32);
+      const geometry = new THREE.SphereGeometry(planet.radius, 64, 64);
       const material = new THREE.MeshStandardMaterial({
         map: texture,
-        roughness: 0.8,
-        metalness: 0.1,
-        emissive: new THREE.Color(planet.color).multiplyScalar(0.15),
+        roughness: 0.85,
+        metalness: 0.05,
+        emissive: new THREE.Color(planet.color).multiplyScalar(0.08),
         emissiveIntensity: 1.0,
       });
       const mesh = new THREE.Mesh(geometry, material);
       mesh.userData = { planetName: planet.name };
+
+      // Наклон оси
+      if (planet.axialTilt) {
+        mesh.rotation.z = planet.axialTilt;
+      }
 
       const angle = planet.angle || 0;
       mesh.position.x = Math.cos(angle) * planet.orbitRadius;
@@ -523,7 +528,20 @@ export default function App() {
       scene.add(mesh);
       planet.mesh = mesh;
 
-      // Орбитальная линия
+      // Атмосфера
+      if (planet.atmosphere) {
+        const atmosGeo = new THREE.SphereGeometry(planet.radius * 1.05, 32, 32);
+        const atmosMat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(planet.atmosphere.color),
+          transparent: true,
+          opacity: planet.atmosphere.opacity,
+          side: THREE.FrontSide,
+        });
+        const atmosMesh = new THREE.Mesh(atmosGeo, atmosMat);
+        mesh.add(atmosMesh);
+      }
+
+      // Орбита
       const orbitGeometry = new THREE.BufferGeometry();
       const orbitPoints: number[] = [];
       for (let i = 0; i <= 128; i++) {
@@ -543,12 +561,11 @@ export default function App() {
       // Кольца Сатурна
       if (planet.hasRing) {
         const ringGeo = new THREE.RingGeometry(planet.radius * 1.4, planet.radius * 2.3, 64);
-        // Текстура кольца
         const ringCanvas = document.createElement("canvas");
-        ringCanvas.width = 256;
+        ringCanvas.width = 512;
         ringCanvas.height = 1;
         const ringCtx = ringCanvas.getContext("2d")!;
-        const ringGrad = ringCtx.createLinearGradient(0, 0, 256, 0);
+        const ringGrad = ringCtx.createLinearGradient(0, 0, 512, 0);
         ringGrad.addColorStop(0, "rgba(200, 180, 130, 0.0)");
         ringGrad.addColorStop(0.1, "rgba(200, 180, 130, 0.6)");
         ringGrad.addColorStop(0.3, "rgba(180, 160, 110, 0.8)");
@@ -557,14 +574,13 @@ export default function App() {
         ringGrad.addColorStop(0.8, "rgba(170, 150, 100, 0.5)");
         ringGrad.addColorStop(1, "rgba(150, 130, 90, 0.0)");
         ringCtx.fillStyle = ringGrad;
-        ringCtx.fillRect(0, 0, 256, 1);
+        ringCtx.fillRect(0, 0, 512, 1);
         const ringTexture = new THREE.CanvasTexture(ringCanvas);
-
         const ringMat = new THREE.MeshBasicMaterial({
           map: ringTexture,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.8,
+          opacity: 0.85,
         });
         const ring = new THREE.Mesh(ringGeo, ringMat);
         ring.rotation.x = Math.PI * 0.45;
@@ -578,7 +594,7 @@ export default function App() {
           const moonMat = new THREE.MeshStandardMaterial({
             color: new THREE.Color(moon.color),
             roughness: 0.9,
-            emissive: new THREE.Color(moon.color).multiplyScalar(0.1),
+            emissive: new THREE.Color(moon.color).multiplyScalar(0.05),
           });
           const moonMesh = new THREE.Mesh(moonGeo, moonMat);
           moonMesh.userData = { moonName: moon.name, parentPlanet: planet.name };
@@ -589,31 +605,26 @@ export default function App() {
       }
     });
 
-    // ===== ПОЯС АСТЕРОИДОВ =====
+    // Пояс астероидов
     const asteroidCount = 800;
     const asteroidGeo = new THREE.BufferGeometry();
     const asteroidPositions = new Float32Array(asteroidCount * 3);
-    const asteroidSizes = new Float32Array(asteroidCount);
     const asteroidAngles = new Float32Array(asteroidCount);
     const asteroidRadii = new Float32Array(asteroidCount);
     const asteroidSpeeds = new Float32Array(asteroidCount);
-    const asteroidYOffsets = new Float32Array(asteroidCount);
 
     for (let i = 0; i < asteroidCount; i++) {
-      const r = 24 + Math.random() * 4; // Между Марсом (21) и Юпитером (30)
+      const r = 24 + Math.random() * 4;
       const a = Math.random() * Math.PI * 2;
       const y = (Math.random() - 0.5) * 1.5;
       asteroidPositions[i * 3] = Math.cos(a) * r;
       asteroidPositions[i * 3 + 1] = y;
       asteroidPositions[i * 3 + 2] = Math.sin(a) * r;
-      asteroidSizes[i] = Math.random() * 0.3 + 0.1;
       asteroidAngles[i] = a;
       asteroidRadii[i] = r;
       asteroidSpeeds[i] = 0.1 + Math.random() * 0.15;
-      asteroidYOffsets[i] = y;
     }
     asteroidGeo.setAttribute("position", new THREE.BufferAttribute(asteroidPositions, 3));
-    asteroidGeo.setAttribute("size", new THREE.BufferAttribute(asteroidSizes, 1));
     const asteroidMat = new THREE.PointsMaterial({
       color: 0x887766,
       size: 0.2,
@@ -624,7 +635,7 @@ export default function App() {
     const asteroids = new THREE.Points(asteroidGeo, asteroidMat);
     scene.add(asteroids);
 
-    // ===== КОМЕТЫ =====
+    // Кометы
     const comets: CometData[] = [];
     const cometConfigs = [
       { orbitRadius: 45, speed: 0.4, inclination: 0.3, eccentricity: 0.7 },
@@ -633,22 +644,18 @@ export default function App() {
     ];
 
     cometConfigs.forEach((cfg) => {
-      // Ядро кометы
       const cometGeo = new THREE.SphereGeometry(0.2, 8, 8);
       const cometMat = new THREE.MeshBasicMaterial({ color: 0xccddee });
       const cometMesh = new THREE.Mesh(cometGeo, cometMat);
       scene.add(cometMesh);
 
-      // Хвост кометы (частицы)
       const tailCount = 200;
       const tailGeo = new THREE.BufferGeometry();
       const tailPos = new Float32Array(tailCount * 3);
-      const tailOpacities = new Float32Array(tailCount);
       for (let i = 0; i < tailCount; i++) {
         tailPos[i * 3] = 0;
         tailPos[i * 3 + 1] = 0;
         tailPos[i * 3 + 2] = 0;
-        tailOpacities[i] = 1 - i / tailCount;
       }
       tailGeo.setAttribute("position", new THREE.BufferAttribute(tailPos, 3));
       const tailMat = new THREE.PointsMaterial({
@@ -678,7 +685,6 @@ export default function App() {
 
     sceneRef.current = { scene, camera, renderer, controls, raycaster, planets, sun, clock, comets, asteroids };
 
-    // ===== АНИМАЦИЯ =====
     let animId: number;
     const animate = () => {
       animId = requestAnimationFrame(animate);
@@ -686,7 +692,6 @@ export default function App() {
       const elapsed = clock.getElapsedTime();
 
       if (isPlayingRef.current) {
-        // Планеты
         planets.forEach((planet) => {
           if (!planet.mesh) return;
           const currentAngle = (planet.angle || 0) + delta * planet.speed * speedRef.current * 0.3;
@@ -695,7 +700,6 @@ export default function App() {
           planet.mesh.position.z = Math.sin(currentAngle) * planet.orbitRadius;
           planet.mesh.rotation.y += delta * 0.5;
 
-          // Спутники
           if (planet.moonsData) {
             planet.moonsData.forEach((moon) => {
               if (!moon.mesh) return;
@@ -708,7 +712,6 @@ export default function App() {
           }
         });
 
-        // Астероиды
         const astPos = asteroids.geometry.attributes.position as THREE.BufferAttribute;
         for (let i = 0; i < asteroidCount; i++) {
           asteroidAngles[i] += delta * asteroidSpeeds[i] * speedRef.current * 0.1;
@@ -717,17 +720,14 @@ export default function App() {
         }
         astPos.needsUpdate = true;
 
-        // Кометы
         comets.forEach((comet) => {
           comet.angle += delta * comet.speed * speedRef.current * 0.2;
-          // Эллиптическая орбита
           const r = comet.orbitRadius * (1 - comet.eccentricity * Math.cos(comet.angle));
           const x = Math.cos(comet.angle) * r;
           const z = Math.sin(comet.angle) * r;
           const y = Math.sin(comet.angle) * comet.inclination * r * 0.3;
           comet.mesh.position.set(x, y, z);
 
-          // Обновление хвоста — хвост направлен от Солнца
           const tailPositions = comet.tail.geometry.attributes.position as THREE.BufferAttribute;
           const dirFromSun = new THREE.Vector3(x, y, z).normalize();
           const tailCount2 = tailPositions.count;
@@ -742,10 +742,7 @@ export default function App() {
         });
       }
 
-      // Вращение Солнца
       sun.rotation.y += delta * 0.1;
-
-      // Пульсация свечения
       const pulse = 1 + Math.sin(elapsed * 2) * 0.03;
       sunGlowSprite.scale.set(20 * pulse, 20 * pulse, 1);
 
@@ -755,7 +752,6 @@ export default function App() {
 
     animate();
 
-    // Ресайз
     const handleResize = () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
@@ -775,7 +771,6 @@ export default function App() {
     };
   }, []);
 
-  // Обработка клика
   const handleClick = useCallback((e: React.MouseEvent) => {
     if (!sceneRef.current) return;
     const { camera, raycaster, planets, renderer } = sceneRef.current;
@@ -816,7 +811,6 @@ export default function App() {
     }
   }, []);
 
-  // Обработка наведения
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
     if (!sceneRef.current) return;
     const { camera, raycaster, planets, renderer } = sceneRef.current;
@@ -872,7 +866,6 @@ export default function App() {
         onMouseMove={handleMouseMove}
       />
 
-      {/* Заголовок */}
       <div className="absolute top-5 left-5 z-50 pointer-events-none">
         <h1 className="text-2xl font-light tracking-[0.2em] bg-gradient-to-r from-white via-blue-200 to-blue-400 bg-clip-text text-transparent">
           СОЛНЕЧНАЯ СИСТЕМА
@@ -882,7 +875,6 @@ export default function App() {
         </p>
       </div>
 
-      {/* Тултип */}
       {hoveredName && (
         <div
           className="fixed z-[200] pointer-events-none bg-[#0a0f28]/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-blue-400/30 text-xs text-blue-100 whitespace-nowrap"
@@ -892,7 +884,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Панель управления */}
       <div className="absolute bottom-7 left-1/2 -translate-x-1/2 z-50 flex items-center gap-4 bg-[#0a0f28]/85 backdrop-blur-xl px-6 py-3 rounded-full border border-blue-400/20 shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
         <button
           onClick={togglePlay}
@@ -926,53 +917,72 @@ export default function App() {
         </div>
       </div>
 
-      {/* Информационная панель */}
-      <div
-        className={`absolute top-5 right-5 w-80 bg-[#0a0f28]/90 backdrop-blur-2xl rounded-2xl border border-blue-400/20 p-6 z-50 shadow-[0_15px_50px_rgba(0,0,0,0.5)] transition-transform duration-400 ease-out ${
-          infoVisible ? "translate-x-0" : "translate-x-[400px]"
-        }`}
-      >
-        <button
-          onClick={() => {
-            setInfoVisible(false);
-            setSelectedPlanet(null);
-            if (sceneRef.current) {
-              sceneRef.current.planets.forEach((p) => {
-                if (p.orbitLine) {
-                  (p.orbitLine.material as THREE.LineBasicMaterial).opacity = 0.2;
-                  (p.orbitLine.material as THREE.LineBasicMaterial).color.set(0x4466aa);
+      {selectedPlanet && infoVisible && (
+        <div className="absolute top-5 right-5 w-80 z-50 animate-slideIn">
+          <div className="relative bg-gradient-to-br from-[#0a1628]/95 via-[#0f1f3a]/95 to-[#0a1628]/95 backdrop-blur-2xl rounded-3xl border border-blue-400/30 shadow-[0_20px_60px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.1)] overflow-hidden">
+            {/* Декоративный градиент сверху */}
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-blue-400/50 to-transparent" />
+            
+            <button
+              onClick={() => {
+                setInfoVisible(false);
+                setSelectedPlanet(null);
+                if (sceneRef.current) {
+                  sceneRef.current.planets.forEach((p) => {
+                    if (p.orbitLine) {
+                      (p.orbitLine.material as THREE.LineBasicMaterial).opacity = 0.2;
+                      (p.orbitLine.material as THREE.LineBasicMaterial).color.set(0x4466aa);
+                    }
+                  });
                 }
-              });
-            }
-          }}
-          className="absolute top-3 right-4 text-blue-200/50 text-xl hover:text-white transition-colors bg-transparent border-none cursor-pointer"
-        >
-          ✕
-        </button>
-
-        {selectedPlanet && (
-          <>
-            <div
-              className="w-16 h-16 rounded-full mx-auto mb-4 shadow-[0_0_25px_rgba(255,255,255,0.2)]"
-              style={{
-                background: `radial-gradient(circle at 35% 35%, ${selectedPlanet.gradient[0]}, ${selectedPlanet.gradient[1]})`,
               }}
-            />
-            <h2 className="text-center text-2xl mb-5 bg-gradient-to-r from-blue-400 to-blue-200 bg-clip-text text-transparent font-semibold">
-              {selectedPlanet.name}
-            </h2>
-            <div className="grid gap-3">
-              <InfoItem label="Диаметр" value={selectedPlanet.diameter} />
-              <InfoItem label="Расстояние от Солнца" value={selectedPlanet.distance} />
-              <InfoItem label="Орбитальный период" value={selectedPlanet.period} />
-              <InfoItem label="Температура поверхности" value={selectedPlanet.temp} />
-              <InfoItem label="Количество спутников" value={selectedPlanet.moons} />
-            </div>
-          </>
-        )}
-      </div>
+              className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-blue-200/60 hover:text-white transition-all cursor-pointer z-10"
+            >
+              ✕
+            </button>
 
-      {/* Подсказки управления */}
+            <div className="p-6 pt-5">
+              {/* Планета */}
+              <div className="relative mb-5">
+                <div
+                  className="w-20 h-20 rounded-full mx-auto shadow-[0_0_40px_rgba(255,255,255,0.15)] relative overflow-hidden"
+                  style={{
+                    background: `radial-gradient(circle at 30% 30%, ${selectedPlanet.gradient[0]}, ${selectedPlanet.gradient[1]})`,
+                  }}
+                >
+                  {/* Блик */}
+                  <div className="absolute inset-0 bg-gradient-to-br from-white/20 via-transparent to-transparent rounded-full" />
+                  {selectedPlanet.hasRing && (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="w-[140%] h-[30%] border-2 border-amber-200/40 rounded-full rotate-[-20deg]" />
+                    </div>
+                  )}
+                </div>
+                {/* Свечение под планетой */}
+                <div
+                  className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-16 h-4 rounded-full blur-md opacity-30"
+                  style={{ background: selectedPlanet.color }}
+                />
+              </div>
+
+              {/* Название */}
+              <h2 className="text-center text-2xl font-bold mb-6 bg-gradient-to-r from-blue-300 via-blue-100 to-blue-300 bg-clip-text text-transparent tracking-wide">
+                {selectedPlanet.name}
+              </h2>
+
+              {/* Информация */}
+              <div className="space-y-2.5">
+                <InfoRow icon="⌀" label="Диаметр" value={selectedPlanet.diameter} />
+                <InfoRow icon="☉" label="Расстояние от Солнца" value={selectedPlanet.distance} />
+                <InfoRow icon="◷" label="Орбитальный период" value={selectedPlanet.period} />
+                <InfoRow icon="🌡" label="Температура" value={selectedPlanet.temp} />
+                <InfoRow icon="☾" label="Спутники" value={selectedPlanet.moons} />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="absolute bottom-20 left-5 z-50 pointer-events-none">
         <div className="text-[10px] text-blue-200/30 space-y-0.5">
           <p>🖱 ЛКМ — вращение камеры</p>
@@ -984,11 +994,20 @@ export default function App() {
   );
 }
 
-function InfoItem({ label, value }: { label: string; value: string }) {
+function InfoRow({ icon, label, value }: { icon: string; label: string; value: string }) {
   return (
-    <div className="flex justify-between items-center px-3.5 py-2.5 bg-blue-900/20 rounded-xl border border-blue-400/10">
-      <span className="text-[11px] text-blue-200/50 uppercase tracking-wide">{label}</span>
-      <span className="text-sm font-semibold text-blue-100">{value}</span>
+    <div className="flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-blue-900/20 to-blue-800/10 rounded-xl border border-blue-400/10 hover:border-blue-400/20 transition-all group">
+      <div className="text-lg opacity-70 group-hover:opacity-100 transition-opacity w-6 text-center">
+        {icon}
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="text-[10px] text-blue-300/50 uppercase tracking-wider font-medium">
+          {label}
+        </div>
+        <div className="text-sm font-semibold text-blue-50 mt-0.5 truncate">
+          {value}
+        </div>
+      </div>
     </div>
   );
 }
