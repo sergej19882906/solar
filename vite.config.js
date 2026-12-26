@@ -12,4 +12,15 @@ export default defineConfig({
       port: 3000,
     },
   },
+  build: {
+    chunkSizeWarningLimit: 1000,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'three': ['three'],
+          'react-vendor': ['react', 'react-dom'],
+        },
+      },
+    },
+  },
 });
