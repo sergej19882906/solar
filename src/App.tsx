@@ -232,20 +232,39 @@ export default function App() {
     scene.add(stars);
 
     // Свет
-    const ambientLight = new THREE.AmbientLight(0x222244, 0.5);
+    const ambientLight = new THREE.AmbientLight(0x667799, 1.2);
     scene.add(ambientLight);
 
-    const sunLight = new THREE.PointLight(0xffdd88, 2, 200);
+    const hemiLight = new THREE.HemisphereLight(0x8899cc, 0x222244, 0.8);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.PointLight(0xffdd88, 3, 300, 0.5);
     sunLight.position.set(0, 0, 0);
     scene.add(sunLight);
+
+    // Дополнительный направленный свет для видимости планет
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.4);
+    dirLight.position.set(0, 50, 0);
+    scene.add(dirLight);
 
     // Солнце
     const sunGeometry = new THREE.SphereGeometry(3, 64, 64);
     const sunMaterial = new THREE.MeshBasicMaterial({
-      color: 0xffcc33,
+      color: 0xffdd44,
     });
     const sun = new THREE.Mesh(sunGeometry, sunMaterial);
     scene.add(sun);
+
+    // Дополнительный спрайт свечения вокруг Солнца
+    const spriteMaterial = new THREE.SpriteMaterial({
+      color: 0xffaa33,
+      transparent: true,
+      opacity: 0.4,
+      blending: THREE.AdditiveBlending,
+    });
+    const sunSprite = new THREE.Sprite(spriteMaterial);
+    sunSprite.scale.set(18, 18, 1);
+    scene.add(sunSprite);
 
     // Свечение Солнца
     const glowGeometry = new THREE.SphereGeometry(3.5, 64, 64);
@@ -313,10 +332,13 @@ export default function App() {
     planets.forEach((planet) => {
       // Планета
       const geometry = new THREE.SphereGeometry(planet.radius, 32, 32);
-      const material = new THREE.MeshPhongMaterial({
-        color: new THREE.Color(planet.color),
-        shininess: 30,
-        specular: 0x333333,
+      const baseColor = new THREE.Color(planet.color);
+      const material = new THREE.MeshStandardMaterial({
+        color: baseColor,
+        emissive: baseColor.clone().multiplyScalar(0.35),
+        emissiveIntensity: 1.0,
+        roughness: 0.7,
+        metalness: 0.1,
       });
       const mesh = new THREE.Mesh(geometry, material);
       mesh.userData = { planetName: planet.name };
@@ -344,9 +366,9 @@ export default function App() {
         new THREE.Float32BufferAttribute(orbitPoints, 3)
       );
       const orbitMaterial = new THREE.LineBasicMaterial({
-        color: 0x4466aa,
+        color: 0x5577cc,
         transparent: true,
-        opacity: 0.15,
+        opacity: 0.25,
       });
       const orbitLine = new THREE.Line(orbitGeometry, orbitMaterial);
       scene.add(orbitLine);
